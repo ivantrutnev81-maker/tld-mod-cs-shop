@@ -31,9 +31,9 @@ const WEAPONS: Array[Dictionary] = [
 		"recoil_pitch": 0.0,
 		"recoil_yaw": 0.0,
 		"mass": 0.6,
-		"v_model": "knife.scn",
-		"w_model": "knife.scn",
-		"p_model": "knife.scn",
+		"v_model": "v_knife.glb",
+		"w_model": "w_knife.glb",
+		"p_model": "p_knife.glb",
 		"shot_wav": "knife_slash1.wav",
 		"shot_wavs": ["knife_slash1.wav", "knife_slash2.wav"],
 		"hit_wav": "knife_hit1.wav",
@@ -67,9 +67,9 @@ const WEAPONS: Array[Dictionary] = [
 		"range": 220.0,
 		"mass": 1.8,
 		"muzzle_pos": Vector3(0.11, -0.08, -0.45),
-		"v_model": "deagle.scn",
-		"w_model": "deagle.scn",
-		"p_model": "deagle.scn",
+		"v_model": "v_deagle.glb",
+		"w_model": "w_deagle.glb",
+		"p_model": "p_deagle.glb",
 		"shot_wav": "deagle-1.wav",
 		"shot_wavs": ["deagle-1.wav", "deagle-2.wav"],
 		"draw_wav": "de_deploy.wav",
@@ -99,9 +99,9 @@ const WEAPONS: Array[Dictionary] = [
 		"range": 180.0,
 		"mass": 2.9,
 		"muzzle_pos": Vector3(0.13, -0.09, -0.52),
-		"v_model": "mp5.scn",
-		"w_model": "mp5.scn",
-		"p_model": "mp5.scn",
+		"v_model": "v_mp5.glb",
+		"w_model": "w_mp5.glb",
+		"p_model": "p_mp5.glb",
 		"shot_wav": "mp5-1.wav",
 		"shot_wavs": ["mp5-1.wav", "mp5-2.wav"],
 		"draw_wav": "mp5_slideback.wav",
@@ -132,9 +132,9 @@ const WEAPONS: Array[Dictionary] = [
 		"range": 90.0,
 		"mass": 3.5,
 		"muzzle_pos": Vector3(0.13, -0.09, -0.58),
-		"v_model": "m3.scn",
-		"w_model": "m3.scn",
-		"p_model": "m3.scn",
+		"v_model": "v_m3.glb",
+		"w_model": "w_m3.glb",
+		"p_model": "p_m3.glb",
 		"shot_wav": "m3-1.wav",
 		"shot_wavs": ["m3-1.wav"],
 		"draw_wav": "m3_pump.wav",
@@ -164,9 +164,9 @@ const WEAPONS: Array[Dictionary] = [
 		"range": 280.0,
 		"mass": 4.1,
 		"muzzle_pos": Vector3(0.14, -0.09, -0.68),
-		"v_model": "ak47.scn",
-		"w_model": "ak47.scn",
-		"p_model": "ak47.scn",
+		"v_model": "v_ak47.glb",
+		"w_model": "w_ak47.glb",
+		"p_model": "p_ak47.glb",
 		"shot_wav": "ak47-1.wav",
 		"shot_wavs": ["ak47-1.wav", "ak47-2.wav"],
 		"draw_wav": "ak47_boltpull.wav",
@@ -199,9 +199,9 @@ const WEAPONS: Array[Dictionary] = [
 		"range": 290.0,
 		"mass": 3.6,
 		"muzzle_pos": Vector3(0.13, -0.09, -0.68),
-		"v_model": "m4a1.scn",
-		"w_model": "m4a1.scn",
-		"p_model": "m4a1.scn",
+		"v_model": "v_m4a1.glb",
+		"w_model": "w_m4a1.glb",
+		"p_model": "p_m4a1.glb",
 		"shot_wav": "m4a1_unsil-1.wav",
 		"shot_wavs": ["m4a1_unsil-1.wav", "m4a1_unsil-2.wav"],
 		"shot_sil_wav": "m4a1-1.wav",
@@ -234,9 +234,9 @@ const WEAPONS: Array[Dictionary] = [
 		"range": 450.0,
 		"mass": 5.0,
 		"muzzle_pos": Vector3(0.14, -0.08, -0.78),
-		"v_model": "awp.scn",
-		"w_model": "awp.scn",
-		"p_model": "awp.scn",
+		"v_model": "v_awp.glb",
+		"w_model": "w_awp.glb",
+		"p_model": "p_awp.glb",
 		"shot_wav": "awp1.wav",
 		"shot_wavs": ["awp1.wav"],
 		"draw_wav": "awp_deploy.wav",
@@ -300,7 +300,7 @@ static func seq_events(id: String, seq_name: String) -> Array:
 static func load_wav(filename: String) -> AudioStream:
 	if filename == "":
 		return null
-	var base: String = filename.get_file().get_basename() + ".res"
+	var base: String = filename.get_file()
 	if _wav_cache.has(base):
 		return _wav_cache[base] as AudioStream
 	var res_path: String = SOUNDS_DIR + base
@@ -321,10 +321,9 @@ static func load_wav(filename: String) -> AudioStream:
 static func load_tex(filename: String) -> Texture2D:
 	if filename == "":
 		return null
-	var key: String = filename.get_basename() + ".res"
-	if _tex_cache.has(key):
-		return _tex_cache[key] as Texture2D
-	var res_path: String = TEXTURES_DIR + key
+	if _tex_cache.has(filename):
+		return _tex_cache[filename] as Texture2D
+	var res_path: String = TEXTURES_DIR + filename
 	var tex: Texture2D = null
 	if ResourceLoader.exists(res_path):
 		var loaded: Resource = load(res_path)
@@ -337,15 +336,14 @@ static func load_tex(filename: String) -> Texture2D:
 			if img != null and not img.is_empty():
 				tex = ImageTexture.create_from_image(img)
 	if tex != null:
-		_tex_cache[key] = tex
+		_tex_cache[filename] = tex
 	return tex
 
 
 static func load_model_scene(filename: String) -> Node3D:
 	if filename == "":
 		return null
-	var res_name: String = filename.get_basename() + ".scn"
-	var res_path: String = MODELS_DIR + res_name
+	var res_path: String = MODELS_DIR + filename
 	if _scene_cache.has(res_path):
 		var cached: PackedScene = _scene_cache[res_path] as PackedScene
 		if cached != null:
@@ -379,33 +377,13 @@ static func instantiate_visual(id: String) -> Node3D:
 
 
 static func instantiate_viewmodel(id: String) -> Node3D:
-	# Clean Edition: combines original Blender weapon + matching CT tactical hands.
+	# Strictly loads ORIGINAL CS 1.6 animated v_*.glb (NO custom fallback mesh!)
 	var spec: Dictionary = by_id(id)
-	var v_file: String = str(spec.get("v_model", "%s.scn" % id))
-	var wnode: Node3D = load_model_scene(v_file)
-	if wnode == null:
-		push_error("CsWeaponCatalog: Missing Blender weapon model '%s'" % v_file)
-		return null
-	var root := Node3D.new()
-	root.name = "CleanVM_" + id
-	var hands_file := "viewmodel_hands_rifle.scn"
-	var hold_pos := Vector3(0.18, -0.17, -0.38)
-	if id == "deagle":
-		hands_file = "viewmodel_hands_pistol.scn"
-		hold_pos = Vector3(0.14, -0.15, -0.36)
-	elif id == "knife":
-		hands_file = "viewmodel_hands_knife.scn"
-		hold_pos = Vector3(0.16, -0.16, -0.34)
-	elif id == "awp":
-		hold_pos = Vector3(0.18, -0.17, -0.40)
-	var hnode: Node3D = load_model_scene(hands_file)
-	if hnode != null:
-		hnode.name = "CTHands"
-		root.add_child(hnode)
-	wnode.name = "WeaponMesh"
-	root.add_child(wnode)
-	root.position = hold_pos
-	return root
+	var v_file: String = str(spec.get("v_model", "v_%s.glb" % id))
+	var node: Node3D = load_model_scene(v_file)
+	if node == null:
+		push_error("CsWeaponCatalog: Missing original CS 1.6 viewmodel '%s'" % v_file)
+	return node
 
 
 static func instantiate_player_model(id: String) -> Node3D:

@@ -1,10 +1,10 @@
 {
   "id": "cs_shop_mod",
   "name": "CS-16 Shop Mod",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "min_game_version": "2026/12/25",
   "entry_pck": "mod.pck",
   "entry_script": "res://mods/cs_shop_mod/boot.gd",
   "dependencies": [],
-  "sha256": "e35f9e262f965666a856582ac76e6e3b59683428991f399e47dec5b9b1f3c07f"
+  "sha256": "3149a7748388a280e8871304827fc1ecd6532e077e69e5772aa574196c4548ac"
 }

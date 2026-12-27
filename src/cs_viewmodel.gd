@@ -20,10 +20,6 @@ var _bob_t: float = 0.0
 var _bob_speed: float = 0.0
 var _visible_flag: bool = false
 var _suppressed: bool = false
-var _proc_anim: String = ""
-var _proc_t: float = 0.0
-var _proc_dur: float = 0.35
-var _base_pos: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
@@ -124,9 +120,7 @@ func show_weapon(wid: String, spec: Dictionary, silenced: bool = false) -> void:
 		return
 	_vm_node.name = "CS16View_" + wid
 	_rig.add_child(_vm_node)
-	_base_pos = _vm_node.position
-	_vm_node.position = Vector3.ZERO
-	_rig.position = _base_pos
+	_rig.position = Vector3.ZERO
 	_rig.rotation = Vector3.ZERO
 
 	_anim = _vm_node.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -171,24 +165,7 @@ func list_animations() -> PackedStringArray:
 
 func play_seq(seq_candidates: Array, force_restart: bool = true, is_silenced: bool = false, fire_events: bool = true) -> String:
 	if _anim == null:
-		var tag := str(seq_candidates[0]) if not seq_candidates.is_empty() else "idle"
-		if "idle" in tag:
-			return tag
-		_proc_anim = tag
-		_proc_t = 0.0
-		if "draw" in tag:
-			_proc_dur = 0.34
-		elif "reload" in tag or "insert" in tag or "start_reload" in tag:
-			_proc_dur = 0.85
-		elif "silencer" in tag:
-			_proc_dur = 0.55
-		elif "stab" in tag:
-			_proc_dur = 0.42
-		elif "slash" in tag or "midslash" in tag:
-			_proc_dur = 0.28
-		else:
-			_proc_dur = 0.14
-		return tag
+		return ""
 	_update_idle_name(is_silenced)
 	var chosen: String = _find_anim(seq_candidates)
 	if chosen == "":
@@ -306,40 +283,8 @@ func _process(dt: float) -> void:
 			_flash_mesh.visible = false
 			_flash_light.visible = false
 
+	# Subtle authentic CS 1.6 cl_bob walk sway (never fights skeletal animation)
 	var bob_x: float = cos(_bob_t) * 0.008 * _bob_speed
 	var bob_y: float = absf(sin(_bob_t)) * -0.009 * _bob_speed
 	var bob_z: float = sin(_bob_t * 0.5) * 0.010 * _bob_speed
-	var off := Vector3.ZERO
-	var rot := Vector3.ZERO
-	if _proc_anim != "":
-		_proc_t += dt
-		var u := clampf(_proc_t / maxf(_proc_dur, 0.05), 0.0, 1.0)
-		var s := sin(u * PI)
-		if "draw" in _proc_anim:
-			var inv := (1.0 - u) * (1.0 - u)
-			off.y -= 0.18 * inv
-			rot.x -= 0.35 * inv
-		elif "reload" in _proc_anim or "insert" in _proc_anim or "start_reload" in _proc_anim:
-			off.y -= 0.14 * s
-			rot.x -= 0.42 * s
-			rot.z += 0.28 * s
-		elif "silencer" in _proc_anim:
-			off.y -= 0.08 * s
-			rot.y -= 0.24 * s
-		elif "stab" in _proc_anim:
-			off.z -= 0.18 * s
-			rot.x -= 0.20 * s
-		elif "slash" in _proc_anim or "midslash" in _proc_anim:
-			off.x -= 0.12 * s
-			rot.z += 0.45 * s
-			rot.y += 0.35 * s
-		else:
-			# Crisp recoil kickback + muzzle rise on shoot
-			var kick := (1.0 - u) * (1.0 - u)
-			off.z += 0.055 * kick
-			off.y += 0.012 * kick
-			rot.x += 0.11 * kick
-		if u >= 1.0:
-			_proc_anim = ""
-	_rig.position = _base_pos + Vector3(bob_x, bob_y, bob_z) + off
-	_rig.rotation = rot
+	_rig.position = Vector3(bob_x, bob_y, bob_z)

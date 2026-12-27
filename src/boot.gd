@@ -1,29 +1,67 @@
 extends Node
-## TLD Library entry point for CS-16 Shop Mod (Clean Edition — 100% original Blender/procedural assets).
-## Mounts the real CsShopMod controller at /root/CsShopMod so all RPC paths (/root/CsShopMod/CsNet) match.
-const VERSION := "1.6"
-const ENTRY_SCRIPT := "res://mods/cs_shop_mod/cs_shop_mod.gd"
-var _real: Node = null
+## TLD Library entry point. Keep the root name used by the standalone RPCs.
+const VERSION := "1.6.1"
+const ENTRY := "res://mods/cs_shop_mod/cs_shop_mod.gd"
+var controller: Node
+var registered: Array[int] = []
+const LOADING := {
+	"res://assets/menu/loading_screen1.jpg": 1,
+	"res://Textures/LoadingScreen1.jpg": 1,
+	"res://Textures/LoadingScreen2.jpg": 2,
+	"res://Textures/LoadingScreen3.jpg": 3,
+}
 
 func _ready() -> void:
-	var ver := Engine.get_version_info()
-	if int(ver.get("major", 0)) != 4 or int(ver.get("minor", 0)) != 8:
+	var v := Engine.get_version_info()
+	if v.major != 4 or v.minor != 8:
 		push_warning("[CS-16 Shop] Requires Godot 4.8")
 		return
-	if is_instance_valid(get_node_or_null("/root/CsShopMod")):
-		push_warning("[CS-16 Shop] Standalone CsShopMod already loaded; skipping duplicate")
+	if ProjectSettings.has_setting("autoload/CsShopMod") or has_node("/root/CsShopMod"):
 		return
-	var scr := load(ENTRY_SCRIPT) as Script
-	if scr == null:
-		push_error("[CS-16 Shop] Failed to load " + ENTRY_SCRIPT)
+	var mapping = JSON.parse_string(FileAccess.get_file_as_string("res://mods/cs_shop_mod/resource_ids.json"))
+	if mapping is Dictionary:
+		for uid in mapping:
+			var rid := ResourceUID.text_to_id(uid)
+			if rid != ResourceUID.INVALID_ID and not ResourceUID.has_id(rid):
+				ResourceUID.add_id(rid, mapping[uid])
+				registered.append(rid)
+	get_tree().node_added.connect(_on_added)
+	_attach.call_deferred()
+
+func _on_added(node: Node) -> void:
+	if not node is TextureRect or not node.get_parent() is CanvasLayer:
 		return
-	_real = Node.new()
-	_real.name = &"CsShopMod"
-	_real.set_script(scr)
-	get_tree().root.add_child.call_deferred(_real)
-	print("[CS-16 Shop] 1.6 Clean Edition loaded via TLD Library")
+	var rect := node as TextureRect
+	if not rect.texture:
+		return
+	var num: int = LOADING.get(rect.texture.resource_path, 0)
+	if num > 0:
+		var custom := load("res://mods/cs_shop_mod/assets/loading/loading_screen%d.jpg" % num) as Texture2D
+		if custom:
+			rect.texture = custom
+
+func _attach() -> void:
+	if not is_inside_tree() or has_node("/root/CsShopMod") or has_node("/root/CsShopModBoot") or ProjectSettings.has_setting("autoload/CsShopMod"):
+		push_warning("[CS-16 Shop] Standalone install detected. Skipping second instance.")
+		return
+	var script := load(ENTRY) as Script
+	if script == null or not script.can_instantiate():
+		push_error("[CS-16 Shop] Failed to load " + ENTRY)
+		return
+	controller = script.new() as Node
+	if not is_instance_valid(controller):
+		return
+	controller.name = &"CsShopMod"
+	get_tree().root.add_child(controller)
+	print("[CS-16 Shop] ", VERSION, " loaded via TLD Library")
 
 func _exit_tree() -> void:
-	if is_instance_valid(_real):
-		_real.queue_free()
-		_real = null
+	if get_tree().node_added.is_connected(_on_added):
+		get_tree().node_added.disconnect(_on_added)
+	for rid in registered:
+		if ResourceUID.has_id(rid) and ResourceUID.get_id_path(rid).begins_with("res://mods/cs_shop_mod/"):
+			ResourceUID.remove_id(rid)
+	registered.clear()
+	if is_instance_valid(controller) and not controller.is_queued_for_deletion():
+		controller.queue_free()
+	controller = null
